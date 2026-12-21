@@ -1,5 +1,4 @@
 import hashlib
-import math
 
 import numpy as np
 import pytest
@@ -12,6 +11,7 @@ from rasterio.transform import Affine, from_origin
 from flyhigher.batch import default_output, run
 from flyhigher.cli import main
 from flyhigher.maps import pixel_size_cm
+from flyhigher.photos import shared_scale
 
 rng = np.random.default_rng(1)
 UTM = from_origin(500000, 5000000, 0.01, 0.01)  # 1 cm pixels
@@ -166,11 +166,10 @@ def test_photo_size_and_metadata(tmp_path):
     result = one(source, tmp_path)
     # 30 m x 43.27 mm / (24 mm x 5451 px, the diagonal of the 3:2 sensor this could be cropped from)
     assert result.before_cm == pytest.approx(0.992, abs=0.001)
-    assert 4 <= result.after_cm < 4.03
+    assert 4 <= result.after_cm < 4.4
     assert b"SECRET" in source.read_bytes()
     assert b"SECRET" not in result.output.read_bytes()
     with Image.open(result.output) as image:
-        assert image.width == math.floor(4032 * result.before_cm / 4)
         exif = image.getexif()
         details, location = exif.get_ifd(IFD.Exif), exif.get_ifd(IFD.GPSInfo)
         assert exif[Base.Make] == "DJI"
@@ -178,6 +177,23 @@ def test_photo_size_and_metadata(tmp_path):
         assert float(details[Base.FocalPlaneXResolution]) == pytest.approx(4000 * image.width / 4032, rel=1e-3)
         assert [float(v) for v in location[GPS.GPSLatitude]] == [45, 30, 15.5]
         assert [float(v) for v in location[GPS.GPSLongitude]] == [9, 10, 20.25]
+
+
+def test_photos_from_similar_heights_get_the_same_size(tmp_path):
+    sizes = set()
+    for height in (29.6, 29.8, 30.0, 30.2, 30.4):
+        xmp = f'<a drone-dji:RelativeAltitude="{height}"/>'.encode()
+        folder = tmp_path / str(height)
+        folder.mkdir()
+        with Image.open(one(make_photo(folder / "a.jpg", xmp=xmp), folder).output) as image:
+            sizes.add(image.size)
+    assert len(sizes) == 1
+
+
+@pytest.mark.parametrize("before_cm", [0.3, 1.0, 2.2, 3.63, 3.64, 3.99])
+def test_photos_are_never_sharper_and_at_most_a_step_coarser(before_cm):
+    after_cm = before_cm / shared_scale(before_cm / 4)
+    assert 4 * 0.9999 <= after_cm <= 4.4 * 1.0001
 
 
 def test_result_can_be_processed_again(tmp_path):

@@ -70,7 +70,17 @@ Anything it can't handle is listed as **NOT PROCESSED** and left out of the new 
 - 11 more worked once given the flight height.
 - 3 flights with a Sony WX220 were refused, because its photos don't describe the lens.
 
-It has not yet been tested whether mapping software can build a map from the smaller photos.
+### Can you still build a map from the smaller photos?
+
+Yes, in the three flights tested. Each was mapped twice with [OpenDroneMap](https://github.com/OpenDroneMap/ODM) 3.6.2 at 4 cm per pixel: once from the original photos and once from flyhigher's copies.
+
+| Flight (all DJI) | Photos used: originals / copies | Typical shift between the two maps |
+|---|---|---|
+| [Sheffield Park](https://github.com/pierotofy/drone_dataset_sheffield_park_1), 77 photos | 77 / 77 | 0.07 m |
+| [Brighton Beach](https://github.com/pierotofy/drone_dataset_brighton_beach), 18 photos | 18 / 18 | 0.25 m |
+| [Mygla](https://github.com/merkato/odm_mygla_dataset), 29 photos | 27 / 27 | 0.57 m |
+
+Mapping the same originals twice already gives shifts of 0.02 to 0.10 m. Mygla differs most because its height varied from 7 to 34 m, so its copies have many different sizes. Keep the originals for survey-grade work. The test can be repeated with [map-test.yml](.github/workflows/map-test.yml).
 
 ## Why 4 cm?
 
@@ -81,7 +91,7 @@ This project answers a need raised by the humanitarian mapping community in [dro
 ## How it works
 
 - **Maps:** pixel size is measured on the ground in several places, because the size written in the file can be misleading (a "4 cm" Web Mercator pixel covers only 2 cm at 60° latitude). Pixels are averaged, then written to a new Cloud Optimized GeoTIFF.
-- **Photos:** resolution is worked out from flight height, 35 mm-equivalent focal length and image size. When the details are ambiguous, flyhigher assumes the sharper case, so the copy may come out slightly coarser than you asked.
+- **Photos:** resolution is worked out from flight height, 35 mm-equivalent focal length and image size. When the details are ambiguous, flyhigher assumes the sharper case. Photos are shrunk in steps of 10%, so that those taken from similar heights keep the same size, which map-making software needs. A copy can therefore be up to 10% coarser than you asked, but not sharper.
 - Every result is checked against the resolution you asked for. If it falls short, it isn't saved.
 
 ## Help

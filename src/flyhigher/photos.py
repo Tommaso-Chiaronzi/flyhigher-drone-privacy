@@ -36,6 +36,8 @@ GPS_TAGS = (
     GPS.GPSLongitude, GPS.GPSAltitudeRef, GPS.GPSAltitude, GPS.GPSMapDatum,
     GPS.GPSDOP, GPS.GPSHPositioningError, GPS.GPSTimeStamp, GPS.GPSDateStamp,
 )
+SCALE_STEP = 1 / 1.1  # each step is 10% coarser than the one before
+
 # Height and camera angle, which drones store separately and mapping software uses.
 FLIGHT_FIELDS = (
     "AbsoluteAltitude", "RelativeAltitude",
@@ -55,7 +57,8 @@ def reduce_photo(source, destination, target_cm, height_m=None, missing_height_m
 
         new_size = photo.size
         if before_cm < target_cm:
-            new_size = tuple(math.floor(side * before_cm / target_cm) for side in photo.size)
+            scale = shared_scale(before_cm / target_cm)
+            new_size = tuple(math.floor(side * scale) for side in photo.size)
             if min(new_size) < 1:
                 raise CannotProcess("it is smaller than a single pixel at this resolution")
         copy = photo.resize(new_size, Image.Resampling.BOX)  # BOX averages the old pixels
@@ -71,6 +74,16 @@ def reduce_photo(source, destination, target_cm, height_m=None, missing_height_m
         )
         after_cm = before_cm * min(photo.width / copy.width, photo.height / copy.height)
     return before_cm, after_cm
+
+
+def shared_scale(scale):
+    """Round a scale down to a fixed step, so photos from similar heights get the same size.
+
+    Map-making software treats every image size as a different camera. If each photo had
+    its own size, the software would have to work out the lens again for each one.
+    """
+    steps = math.ceil(round(math.log(scale) / math.log(SCALE_STEP), 9))
+    return SCALE_STEP**steps
 
 
 def pixel_size_cm(photo, height_m=None, missing_height_m=None):

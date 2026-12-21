@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "flyhigher"
-version = "0.1.0"
+version = "0.1.1"
 description = "Lower the resolution of drone maps and photos before sharing them, so people are harder to recognize."
 readme = "README.md"
 license = "MIT"

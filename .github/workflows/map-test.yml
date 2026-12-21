@@ -1,0 +1,44 @@
+# Can OpenDroneMap still build a map from flyhigher's copies?
+name: Map test
+on:
+  workflow_dispatch: # started by hand; takes about an hour
+permissions:
+  contents: read
+jobs:
+  map:
+    strategy:
+      fail-fast: false
+      matrix:
+        flight: [brighton, mygla, sheffield]
+        photos: [original, repeat, reduced]
+        include:
+          - {flight: brighton, repo: pierotofy/drone_dataset_brighton_beach}
+          - {flight: mygla, repo: merkato/odm_mygla_dataset}
+          - {flight: sheffield, repo: pierotofy/drone_dataset_sheffield_park_1}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: |
+          git clone --depth 1 https://github.com/${{ matrix.repo }} flight
+          mkdir -p original project
+          find flight -iname 'DJI_*' -iname '*.jp*g' -exec cp {} original/ \;
+          if [ ${{ matrix.photos }} = reduced ]; then
+            uv run --python 3.12 flyhigher original -o project/images ${{ matrix.options }}
+          else
+            cp -r original project/images
+          fi
+          ls project/images | wc -l
+          ls project/images > project/photos.txt
+      - run: docker run --rm -v "$PWD/project:/datasets/project" opendronemap/odm:3.6.2 --project-path /datasets project --orthophoto-resolution 4 --dsm > odm.log 2>&1 || { tail -60 odm.log; exit 1; }
+      - if: always()
+        run: sudo chown -R "$USER" project; tail -5 odm.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.flight }}-${{ matrix.photos }}
+          path: |
+            project/photos.txt
+            project/odm_orthophoto/odm_orthophoto.tif
+            project/odm_dem/dsm.tif
+            project/opensfm/stats/stats.json
