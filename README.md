@@ -105,4 +105,4 @@ The photo in the screenshot is from the [Brighton Beach dataset](https://github.
 
 flyhigher is under the [MIT license](LICENSE). The Windows app also contains other open-source libraries, including GEOS and libiconv, which are covered by the LGPL. Their licences and source code are on the [release page](https://github.com/Tommaso-Chiaronzi/flyhigher-drone-privacy/releases).
 
-Built with the help of Claude, an AI assistant.
+Built with the help of Claude.
