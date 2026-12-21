@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "flyhigher"
+version = "0.1.0"
+description = "Lower the resolution of drone maps and photos before sharing them, so people are harder to recognize."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["affine>=3", "rasterio>=1.4", "pillow>=11", "pywebview>=6"]
+
+[project.optional-dependencies]
+linux-window = ["pywebview[qt]>=6"]
+
+[project.scripts]
+flyhigher = "flyhigher.cli:main"
+
+[project.gui-scripts]
+flyhigher-app = "flyhigher.gui:main"
+
+[dependency-groups]
+dev = ["pytest", "pyinstaller"]

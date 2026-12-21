@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-label="flyhigher">
+  <!-- A map arrow pointing up: smooth like the original on the left, in blocks like the copy on the right. -->
+  <rect width="16" height="16" rx="2" fill="#ff6a13"/>
+  <path fill="#161616" d="M8 2 2 14l6-4h2v2h2v2h2v-2h-2V8h-2V4H8z"/>
+</svg>

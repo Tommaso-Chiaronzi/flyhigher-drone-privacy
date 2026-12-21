@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>flyhigher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="viewer">
+  <canvas id="picture" role="img" aria-label="Aerial photo"></canvas>
+  <input id="divider" type="range" min="0" max="100" value="50" aria-label="Move the line between original and copy" hidden>
+  <div id="scale-bar" aria-hidden="true"><span></span></div>
+  <p id="no-picture" hidden></p>
+  <p id="drop-hint" aria-hidden="true">Drop to open</p>
+</main>
+
+<aside>
+
+<section id="choose">
+  <h1><img src="logo.svg" alt="">flyhigher</h1>
+  <p>Makes coarser copies of drone maps and photos, so faces are harder to recognize.</p>
+  <button class="main" id="pick-folder">Open folder…</button>
+  <button id="pick-file">Open one image…</button>
+  <p class="small">Or drag a folder onto the photo.</p>
+  <p id="choose-message" role="alert"></p>
+  <p class="small bottom">Originals are not changed.<br>Nothing is uploaded.</p>
+</section>
+
+<section id="adjust" hidden>
+  <fieldset id="controls">
+    <div class="row">
+      <h2 id="summary"></h2>
+      <button class="link" data-restart>Close</button>
+    </div>
+
+    <button id="overview" aria-label="Click a place in the image to look at it" title="Click to look somewhere else"><img alt=""><i></i></button>
+    <div class="row pager">
+      <button id="previous" aria-label="Previous image">←</button>
+      <span id="image-name"></span>
+      <button id="next" aria-label="Next image">→</button>
+    </div>
+
+    <form id="ask-height" hidden>
+      <label for="height" id="height-question"></label>
+      <div class="row"><input id="height" type="number" min="1" max="10000" step="any" aria-describedby="height-note"> m <button>Apply</button></div>
+      <p class="small" id="height-note">Over uneven ground, enter the smallest distance to the ground.</p>
+    </form>
+
+    <div id="altitude">
+      <div id="ruler">
+        <input id="detail" type="range" aria-label="Detail of the copies" aria-describedby="verdict">
+        <ol id="ticks" aria-hidden="true"></ol>
+      </div>
+      <div id="reading">
+        <p><b id="cm"></b> cm per pixel</p>
+        <canvas id="face" width="180" height="230" role="img" aria-label="A drawn face at this level of detail"></canvas>
+        <p id="verdict" aria-live="polite"></p>
+      </div>
+    </div>
+  </fieldset>
+
+  <button class="main bottom" id="start"></button>
+  <div class="bottom" id="working" hidden>
+    <p id="working-count" aria-live="polite"></p>
+    <progress id="bar" aria-label="Files handled"></progress>
+    <button id="stop">Stop</button>
+  </div>
+</section>
+
+<section id="done" hidden>
+  <h2 id="done-title" tabindex="-1"></h2>
+  <p id="done-where"></p>
+  <button class="main" id="open-output">Show in folder</button>
+  <button data-restart>Open something else</button>
+  <p id="check">Look through the copies before sharing them. A house, a car or a place can still identify someone, and photos taken over hills or rooftops can be sharper than estimated.</p>
+  <div id="problems" hidden>
+    <h3 id="problems-title"></h3>
+    <p class="small">Check these originals yourself before sharing them.</p>
+    <div id="problem-list"></div>
+  </div>
+</section>
+
+</aside>
+<script src="app.js"></script>
+</body>
+</html>
