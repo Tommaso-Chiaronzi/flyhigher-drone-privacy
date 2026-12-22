@@ -15,12 +15,13 @@ DEFAULT_CM = 4.0  # a good default for mapping
 FACES_CM = 3.0  # below this, faces can start to become recognizable
 PHOTOS = {".jpg", ".jpeg"}
 MAPS = {".tif", ".tiff"}
-# Images and video we can't reduce. Named in the report so nobody shares them by mistake.
-UNSUPPORTED = {
-    ".dng", ".raw", ".png", ".heic", ".webp", ".mp4", ".mov", ".avi", ".lrf",
-    ".jp2", ".ecw", ".sid", ".img", ".vrt", ".gpkg", ".mbtiles", ".pdf", ".kmz",
-    ".las", ".laz", ".ply", ".obj", ".glb",
+# Text and flight logs, which can't show anyone. Every other kind of file is named in the
+# report, even one we have never heard of, so nobody shares it by mistake.
+NO_PICTURES = {
+    ".txt", ".md", ".log", ".csv", ".json", ".geojson", ".xml", ".kml", ".gpx", ".prj",
+    ".tfw", ".tifw", ".jgw", ".srt", ".mrk", ".nav", ".obs", ".rtk",
 }
+SYSTEM_FILES = {"thumbs.db", "desktop.ini", ".ds_store"}
 
 
 @dataclass
@@ -35,11 +36,15 @@ class Result:
 
 
 def find_files(source):
-    """Every image or video in `source`, including those we will have to refuse."""
-    known = PHOTOS | MAPS | UNSUPPORTED
+    """Every file in `source` that could hold a picture, including those we will have to refuse."""
     if source.is_file():
         return [source]
-    return sorted(p for p in source.rglob("*") if p.is_file() and p.suffix.lower() in known)
+    return sorted(
+        path for path in source.rglob("*")
+        if path.is_file()
+        and path.suffix.lower() not in NO_PICTURES
+        and path.name.lower() not in SYSTEM_FILES
+    )
 
 
 def default_output(source, target_cm):
@@ -72,7 +77,7 @@ def process_file(path, target, target_cm, height_m=None, missing_height_m=None):
     """Shrink one image to `target`, or explain in the Result why that wasn't possible."""
     kind = path.suffix.lower()
     if kind not in PHOTOS | MAPS:
-        return Result(path, problem=f"{kind or 'this kind of'} files aren't supported")
+        return Result(path, problem=f"{kind or 'these'} files aren't supported")
     # Unfinished files keep a ".partial" name, so a crash can't leave a plausible one.
     partial = target.with_name(target.name + ".partial")
     try:

@@ -1,8 +1,8 @@
-**Maps built from the smaller photos are now more accurate.** Before, almost every photo was shrunk to a slightly different size, and map-making software treated each size as a different camera. Photos taken from similar heights now get the same size.
+**You can now correct the flight height in the window.** Drones record their height above take-off, so over a hill or a rooftop they are closer to people than the photo says, and faces stay sharper than you asked. Choose "Correct the height" and enter the smallest distance between the drone and whatever is below it.
 
-In a test on three flights, OpenDroneMap used as many of the copies as of the originals, and the two maps were typically 0.07 to 0.57 m apart. The README has the details.
+**Every file that could hold a picture is now reported if it wasn't copied.** Before, some kinds, such as Sony, Canon and Nikon raw photos, were skipped without a word. Only text files, flight logs and system files are left out silently.
 
-Copies of photos can now be up to 10% coarser than the resolution you choose, but not sharper. Maps are not affected.
+Photos with an impossible recorded height, above 10 km, are no longer trusted: flyhigher asks for the height instead.
 
 **Windows:** download `flyhigher.exe` and open it. There is nothing to install. It isn't signed, so Windows may warn you the first time. On Mac and Linux, see the README; the window has not been tried there yet.
 

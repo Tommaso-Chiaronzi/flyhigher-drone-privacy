@@ -11,7 +11,7 @@ import webview
 from webview.dom import DOMEventHandler
 
 from . import preview
-from .batch import default_output, find_files, run
+from .batch import PHOTOS, default_output, find_files, run
 
 PAGE = Path(__file__).parent / "window" / "index.html"
 
@@ -50,6 +50,7 @@ class Api:
             "name": self._source.name or str(self._source),
             "ready": len(ready),
             "needHeight": len(need_height),
+            "haveHeight": sum(path.suffix.lower() in PHOTOS for path in ready),
             "refused": [path.name for path in refused],
         }
 
@@ -58,22 +59,24 @@ class Api:
         image, (x, y) = preview.overview(path)
         return {"name": path.name, "image": image, "x": x, "y": y}
 
-    def closeup(self, index, x, y, missing_height_m):
-        image, size_cm = preview.closeup(self._samples[index], x, y, missing_height_m)
+    def closeup(self, index, x, y, height_m, missing_height_m):
+        image, size_cm = preview.closeup(self._samples[index], x, y, height_m, missing_height_m)
         return {"image": image, "cm": size_cm}
 
-    def start(self, target_cm, missing_height_m):
+    def start(self, target_cm, height_m, missing_height_m):
+        """`height_m` replaces every recorded height, `missing_height_m` only fills gaps."""
         self._output = default_output(self._source.resolve(), target_cm)
         self._stop.clear()
         self._progress = {"total": 0, "saved": 0, "problems": [], "finished": False, "error": None}
-        threading.Thread(target=self._work, args=(target_cm, missing_height_m), daemon=True).start()
+        arguments = (target_cm, height_m, missing_height_m)
+        threading.Thread(target=self._work, args=arguments, daemon=True).start()
 
-    def _work(self, target_cm, missing_height_m):
+    def _work(self, target_cm, height_m, missing_height_m):
         progress = self._progress
         try:
             progress["total"] = len(find_files(self._source))
             for result in run(
-                self._source, self._output, target_cm, missing_height_m=missing_height_m
+                self._source, self._output, target_cm, height_m, missing_height_m
             ):
                 if result.problem:
                     progress["problems"].append({"name": result.source.name, "why": result.problem})

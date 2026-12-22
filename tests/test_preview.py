@@ -1,5 +1,6 @@
 import base64
 import io
+import time
 
 import numpy as np
 import pytest
@@ -9,6 +10,7 @@ from test_flyhigher import UTM, make_map, make_photo
 
 from flyhigher import preview
 from flyhigher.batch import run
+from flyhigher.gui import Api
 
 
 def picture(data_url):
@@ -72,3 +74,28 @@ def test_missing_height_only_applies_to_photos_without_one(tmp_path):
     make_photo(folder / "b.jpg", xmp=b"")
     a, b = run(folder, tmp_path / "out", missing_height_m=60)
     assert b.before_cm == pytest.approx(2 * a.before_cm)  # 60 m and its own 30 m
+
+
+def test_a_recorded_height_can_be_corrected(tmp_path):
+    path = make_photo(tmp_path / "a.jpg")  # recorded 30 m
+    assert preview.closeup(path, 0.5, 0.5, 15)[1] == pytest.approx(preview.closeup(path, 0.5, 0.5)[1] / 2)
+
+
+def test_window_applies_the_corrected_height_to_the_copies(tmp_path):
+    folder = tmp_path / "in"
+    folder.mkdir()
+    make_photo(folder / "a.jpg")
+    make_photo(folder / "b.jpg", xmp=b"")
+    make_map(folder / "map.tif")
+    api = Api()
+    found = api.examine(folder)
+    assert (found["ready"], found["haveHeight"], found["needHeight"]) == (2, 1, 1)
+    widths = {}
+    for heights in ((None, 30), (15, None)):
+        api.start(4, *heights)
+        while not api.progress()["finished"]:
+            time.sleep(0.01)
+        assert api.progress()["saved"] == 3
+        widths[heights] = [Image.open(api._output / name).width for name in ("a.jpg", "b.jpg")]
+    assert widths[None, 30][0] == widths[None, 30][1]
+    assert widths[15, None][0] == widths[15, None][1] < 0.6 * widths[None, 30][0]

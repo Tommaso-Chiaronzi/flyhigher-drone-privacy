@@ -208,7 +208,7 @@ def test_height_can_be_given(tmp_path):
     assert one(source, tmp_path, height_m=60).before_cm == pytest.approx(1.985, abs=0.001)
 
 
-@pytest.mark.parametrize("altitude", ["-5.0", "+0.00", "nan"])
+@pytest.mark.parametrize("altitude", ["-5.0", "+0.00", "nan", "99999999"])
 def test_impossible_heights_are_refused(tmp_path, altitude):
     xmp = f'<a drone-dji:RelativeAltitude="{altitude}"/>'.encode()
     assert "height" in one(make_photo(tmp_path / "a.jpg", xmp=xmp), tmp_path).problem
@@ -261,6 +261,18 @@ def test_folder_is_mirrored_and_originals_untouched(tmp_path):
     assert main([str(folder), "-o", str(out)]) == 1  # the video needs attention
     assert {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()} == {"map.tif", "day 2/a.jpg"}
     assert before == {p: hashlib.sha256(p.read_bytes()).digest() for p in folder.rglob("*") if p.is_file()}
+
+
+def test_every_file_that_could_hold_a_picture_is_reported(tmp_path):
+    folder = tmp_path / "flight"
+    folder.mkdir()
+    make_map(folder / "map.tif")
+    pictures = {"a.ARW", "b.cr2", "c.nef", "d.insv", "e.m4v", "f.bmp", "g.unheard-of", "no extension"}
+    for name in pictures | {"notes.txt", "flight.SRT", "Thumbs.db"}:
+        (folder / name).write_bytes(b"x")
+    results = list(run(folder, tmp_path / "out"))
+    assert {r.source.name for r in results if r.problem} == pictures
+    assert [r.source.name for r in results if not r.problem] == ["map.tif"]
 
 
 def test_existing_results_are_never_overwritten(tmp_path):

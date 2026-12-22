@@ -50,13 +50,13 @@ uv run flyhigher map.tif -r 10 -o public/       # 10 cm per pixel, into a chosen
 uv run flyhigher photos/ --height 60            # photos that don't record their height
 ```
 
-Anything it can't handle is listed as **NOT PROCESSED** and left out of the new folder. The command then exits with status 1.
+Anything it can't handle is listed as **NOT PROCESSED** and left out of the new folder. That includes any kind of file it doesn't know; only text files and flight logs are left out without a mention. The command then exits with status 1.
 
 ## What this does not do
 
 **Lower resolution reduces the risk. It does not make an image anonymous.** Someone can still be identified by their home, their vehicle, or where they are standing. Look at the result before you publish it, and leave out sensitive places altogether.
 
-- **Photo resolution is an estimate.** It comes from the drone's recorded height above *take-off*. If the ground rises during the flight, or people are on rooftops, they are closer than the drone thinks and will appear in more detail. In hilly places, use the command line's `--height` with the smallest distance between the drone and the ground.
+- **Photo resolution is an estimate.** It comes from the drone's recorded height above *take-off*. If the ground rises during the flight, or people are on rooftops, they are closer than the drone thinks and will appear in more detail. In hilly places, choose **Correct the height** in the window, or `--height` on the command line, and enter the smallest distance between the drone and whatever is below it.
 - **Photo positions and times are kept**, because map-making software needs them. The first photo may show where the pilot took off.
 - **You are still responsible** for following the drone, privacy and data protection laws where you fly and publish. flyhigher does not make an image legal to share.
 - **Not supported:** video, RAW/DNG, PNG, 3D models, maps with a colour table, and photos that don't describe their lens.

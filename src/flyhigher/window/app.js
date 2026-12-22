@@ -15,7 +15,7 @@ const EXAMPLE = { url: "example.jpg", cm: 2.8, strips: [2.8, 6, 12, 25] };
 let files = null;    // what Python found in the chosen folder
 let current = 0;     // which image is being previewed
 let spot = null;     // where in it we are looking, as shares of its width and height
-let height = null;   // flight height, if the user had to give it
+let height = null;   // flight height, if the user gave one
 let original = null; // the close-up, as a canvas
 let originalCm = 0;  // ground covered by one of its pixels
 let example = null;  // the opening photo, as a canvas
@@ -58,9 +58,14 @@ async function openSource(source) {
   height = null;
   $("height").value = "";
   $("summary").textContent = $("summary").title = files.name;
+  $("all-photos").checked = false;
+  $("all-photos-row").hidden = !files.needHeight || !files.haveHeight;
   $("ask-height").hidden = !files.needHeight;
-  $("height-question").textContent =
-    `Flight height for ${count(files.needHeight, "photo")} that ${files.needHeight === 1 ? "doesn't" : "don't"} record it`;
+  $("correct-height").hidden = files.needHeight || !files.haveHeight;
+  $("height-question").textContent = files.needHeight
+    ? `Flight height for ${count(files.needHeight, "photo")} that ${files.needHeight === 1 ? "doesn't" : "don't"} record it`
+    : "Smallest distance between the drone and what is below it, for all photos";
+  describeHeight();
   show("adjust");
   updateDetail();
   await showImage();
@@ -102,10 +107,11 @@ async function showCloseup() {
     noPicture("Enter the flight height to preview this photo.");
     return;
   }
-  const wanted = `${current} ${spot.x} ${spot.y}`;
-  const closeup = await python.closeup(current, spot.x, spot.y, height);
+  const place = () => `${current} ${spot.x} ${spot.y} ${heights()}`;
+  const wanted = place();
+  const closeup = await python.closeup(current, spot.x, spot.y, ...heights());
   const picture = await loadImage(closeup.image);
-  if (wanted !== `${current} ${spot.x} ${spot.y}`) return;
+  if (wanted !== place()) return;
 
   original = canvas(picture.width, picture.height);
   original.getContext("2d").drawImage(picture, 0, 0);
@@ -137,7 +143,7 @@ function updateDetail() {
   $("detail").setAttribute("aria-valuetext", `${cm} centimetres per pixel`);
 
   const copies = files ? files.ready + (height ? files.needHeight : 0) : 0;
-  $("start").disabled = !copies;
+  $("start").disabled = !copies || !$("height").validity.valid;
   $("start").textContent = `Save ${count(copies, "copy", "copies")}`;
   drawFace(cm);
   draw();
@@ -308,11 +314,36 @@ $("overview").onclick = (event) => {
   spot = { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height };
   showCloseup().catch(() => noPicture("This place can't be previewed."));
 };
-$("ask-height").onsubmit = (event) => {
-  event.preventDefault();
-  height = Number($("height").value) || null;
+
+// Drones record their height above take-off. Over a hill they are closer to people than that,
+// so the user can replace the recorded heights as well as fill in missing ones.
+const replacesRecorded = () => !files.needHeight || $("all-photos").checked;
+
+// As Python wants them: the height for all photos, and the one for photos that recorded none.
+const heights = () => (replacesRecorded() ? [height, null] : [null, height]);
+
+function describeHeight() {
+  $("height-note").textContent =
+    height && replacesRecorded() ? `Using ${height} m for all photos, not the height they recorded.`
+    : files.needHeight ? "Over uneven ground, enter the smallest distance to the ground."
+    : "Leave empty to use the height each photo recorded.";
+}
+
+function applyHeight() {
+  height = $("height").validity.valid ? Number($("height").value) || null : null;
+  describeHeight();
+  updateDetail();
   showCloseup().catch(() => noPicture("This image can't be previewed."));
+}
+
+$("correct-height").onclick = () => {
+  $("correct-height").hidden = true;
+  $("ask-height").hidden = false;
+  $("height").focus();
 };
+$("ask-height").onsubmit = (event) => { event.preventDefault(); applyHeight(); };
+// Also without pressing Apply, so that Save never ignores a height that was typed.
+$("height").onchange = $("all-photos").onchange = applyHeight;
 
 // ---- Step 3: make the copies ----
 
@@ -327,7 +358,7 @@ $("start").onclick = async () => {
   $("bar").removeAttribute("value");
   $("stop").disabled = false;
   setWorking(true);
-  await python.start(chosenDetail(), height);
+  await python.start(chosenDetail(), ...heights());
   watch();
 };
 

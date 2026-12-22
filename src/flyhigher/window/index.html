@@ -41,10 +41,12 @@
       <button id="next" aria-label="Next image">→</button>
     </div>
 
+    <button class="link" id="correct-height" hidden>Hills or rooftops? Correct the height…</button>
     <form id="ask-height" hidden>
       <label for="height" id="height-question"></label>
       <div class="row"><input id="height" type="number" min="1" max="10000" step="any" aria-describedby="height-note"> m <button>Apply</button></div>
-      <p class="small" id="height-note">Over uneven ground, enter the smallest distance to the ground.</p>
+      <label id="all-photos-row"><input id="all-photos" type="checkbox"> Also replace the heights the other photos recorded</label>
+      <p class="small" id="height-note"></p>
     </form>
 
     <div id="altitude">

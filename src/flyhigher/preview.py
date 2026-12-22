@@ -70,11 +70,14 @@ def fullest_spot(filled):
     return float(x[column]), float(y[row, 0])
 
 
-def closeup(path, x, y, missing_height_m=None):
-    """A few metres of ground around (x, y) in full detail, and its cm per pixel."""
+def closeup(path, x, y, height_m=None, missing_height_m=None):
+    """A few metres of ground around (x, y) in full detail, and its cm per pixel.
+
+    See photos.pixel_size_cm for the two heights.
+    """
     if path.suffix.lower() in PHOTOS:
         with Image.open(path) as photo:
-            size_cm = photos.pixel_size_cm(photo, missing_height_m=missing_height_m)
+            size_cm = photos.pixel_size_cm(photo, height_m, missing_height_m)
             upright = ImageOps.exif_transpose(photo).convert("RGB")
         left, top, width, height = area_around(x, y, upright.size, size_cm)
         return as_data_url(upright.crop((left, top, left + width, top + height))), size_cm

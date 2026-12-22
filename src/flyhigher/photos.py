@@ -36,6 +36,8 @@ GPS_TAGS = (
     GPS.GPSLongitude, GPS.GPSAltitudeRef, GPS.GPSAltitude, GPS.GPSMapDatum,
     GPS.GPSDOP, GPS.GPSHPositioningError, GPS.GPSTimeStamp, GPS.GPSDateStamp,
 )
+# Higher than any drone photo. A damaged height would make a sharp photo look coarse enough.
+MAX_RECORDED_M = 10_000
 SCALE_STEP = 1 / 1.1  # each step is 10% coarser than the one before
 
 # Height and camera angle, which drones store separately and mapping software uses.
@@ -97,6 +99,8 @@ def pixel_size_cm(photo, height_m=None, missing_height_m=None):
     lens = photo.getexif().get_ifd(IFD.Exif)
     pixel_per_focal = pixel_to_focal_ratio(photo.size, lens)
     recorded_m = positive_number(read_flight_fields(photo).get("RelativeAltitude"))
+    if recorded_m and recorded_m > MAX_RECORDED_M:
+        recorded_m = None
     height_m = height_m or recorded_m or missing_height_m
     if not height_m:
         raise NeedsHeight("the photo doesn't say how high the drone was; enter the flight height")
