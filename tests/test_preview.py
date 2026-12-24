@@ -99,3 +99,18 @@ def test_window_applies_the_corrected_height_to_the_copies(tmp_path):
         widths[heights] = [Image.open(api._output / name).width for name in ("a.jpg", "b.jpg")]
     assert widths[None, 30][0] == widths[None, 30][1]
     assert widths[15, None][0] == widths[15, None][1] < 0.6 * widths[None, 30][0]
+
+
+def test_stopping_the_window_leaves_the_rest_alone(tmp_path):
+    folder = tmp_path / "in"
+    folder.mkdir()
+    for n in range(30):
+        make_photo(folder / f"{n}.jpg", size=(400, 300))
+    api = Api()
+    api.examine(folder)
+    api._stop.clear = lambda: None  # stop is already pressed when the first photo finishes
+    api.stop()
+    api.start(4, None, None)
+    while not api.progress()["finished"]:
+        time.sleep(0.01)
+    assert api.progress()["saved"] == 1

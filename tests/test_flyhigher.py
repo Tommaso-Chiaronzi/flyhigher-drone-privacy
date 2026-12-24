@@ -8,6 +8,7 @@ from PIL.ExifTags import GPS, IFD, Base
 from rasterio.enums import ColorInterp, Resampling
 from rasterio.transform import Affine, from_origin
 
+from flyhigher import batch
 from flyhigher.batch import default_output, run
 from flyhigher.cli import main
 from flyhigher.maps import pixel_size_cm
@@ -52,6 +53,11 @@ def make_photo(path, xmp=XMP, size=(4032, 3024), **details):
 def one(source, tmp_path, *args, **kwargs):
     (result,) = run(source, tmp_path / "out", *args, **kwargs)
     return result
+
+
+def run_one_cm(source, output):
+    (result,) = run(source, output)
+    return result.before_cm
 
 
 # Maps
@@ -232,6 +238,28 @@ def test_wide_photo_counts_the_cropped_part_of_the_sensor(tmp_path):
     assert one(source, tmp_path).before_cm == pytest.approx(1.71, rel=0.02)
 
 
+def test_edited_wide_photo_uses_its_original_width(tmp_path):
+    source = make_photo(tmp_path / "a.jpg", size=(1000, 750), ExifImageWidth=4000, ExifImageHeight=2250)
+    wide = make_photo(tmp_path / "b.jpg", size=(4000, 2250))
+    assert one(source, tmp_path).before_cm == pytest.approx(run_one_cm(wide, tmp_path / "wide"))
+
+
+def test_digital_zoom_makes_photos_sharper(tmp_path):
+    source = make_photo(tmp_path / "a.jpg", DigitalZoomRatio=2)
+    assert one(source, tmp_path).before_cm == pytest.approx(0.992 / 2, abs=0.001)
+
+
+def test_photo_pixels_are_averaged_not_dropped(tmp_path):
+    source = make_photo(tmp_path / "a.jpg")
+    with Image.open(source) as photo:
+        details = {"exif": photo.info["exif"], "xmp": XMP}
+        stripes = np.zeros((3024, 4032, 3), "uint8")
+        stripes[::2] = 200
+        Image.fromarray(stripes).save(source, quality=100, **details)
+    with Image.open(one(source, tmp_path).output) as copy:
+        assert np.ptp(np.asarray(copy.convert("L")).astype(int)) < 60
+
+
 def test_lens_described_by_pixel_density(tmp_path):
     # Canon S100: 1.86 micrometre pixels behind a 5.2 mm lens
     source = make_photo(tmp_path / "a.jpg", FocalLengthIn35mmFilm=0, FocalLength=5.2,
@@ -248,6 +276,25 @@ def test_photo_without_lens_details_is_refused(tmp_path):
 
 
 # Folders
+
+@pytest.mark.parametrize("after_cm", [3.9, 1.0])
+def test_a_copy_that_is_still_too_sharp_is_thrown_away(tmp_path, monkeypatch, after_cm):
+    def too_sharp(source, destination, *args):
+        destination.write_bytes(b"sharp")
+        return 1.0, after_cm
+
+    monkeypatch.setattr(batch, "reduce_photo", too_sharp)
+    assert "still" in one(make_photo(tmp_path / "a.jpg"), tmp_path).problem
+    assert not [p for p in (tmp_path / "out").rglob("*") if p.is_file()]
+
+
+def test_command_line_height_reaches_the_photos(tmp_path):
+    source = make_photo(tmp_path / "a.jpg")  # recorded 30 m
+    for height in ("30", "15"):
+        assert main([str(source), "-o", str(tmp_path / height), "--height", height]) == 0
+    with Image.open(tmp_path / "30/a.jpg") as high, Image.open(tmp_path / "15/a.jpg") as low:
+        assert low.width < 0.6 * high.width
+
 
 def test_folder_is_mirrored_and_originals_untouched(tmp_path):
     folder = tmp_path / "flight"
