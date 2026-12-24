@@ -86,6 +86,8 @@ Mapping the same originals twice already gives shifts of 0.02 to 0.10 m. Mygla d
 
 The [responsible drone usage guide](https://github.com/responsible-usage-guides/drone) suggests around 4 cm per pixel as a good default for mapping. A face is then only 4 to 5 pixels wide. Below about 3 cm, it warns, faces can start to become recognizable.
 
+That is a cautious limit. At 4 cm per pixel, a person's eyes are less than 2 pixels apart. In [one study](https://arxiv.org/abs/2503.20108), software comparing two photos could tell whether they showed the same person 95% of the time with 10 pixels between the eyes, but only 27% with 5. People may still recognize someone they know from less, and clothes, cars and places can identify a person without a face.
+
 This project answers a need raised by the humanitarian mapping community in [drone#3](https://github.com/responsible-usage-guides/drone/issues/3) and [openaerialmap#382](https://github.com/hotosm/openaerialmap/issues/382). It is independent and not endorsed by either project.
 
 ## How it works
